@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Vocab Learner — EN⇄VI (single file)</title>
+<style>
+  :root{ --bg:#f6f7fb; --card:#fff; --muted:#6b7280; --accent:#3b82f6;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:#111}
+  .wrap{max-width:980px;margin:28px auto;padding:20px}
+  header{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:28px}
+  p.lead{margin:0;color:var(--muted)}
+  .card{background:var(--card);border-radius:12px;padding:18px;margin-top:18px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+  .row{display:flex;gap:12px;align-items:center}
+  input[type="text"]{flex:1;padding:12px;border-radius:10px;border:1px solid #e6e9ef;background:#fbfdff}
+  button{padding:10px 14px;border-radius:10px;border:0;cursor:pointer;background:var(--accent);color:white}
+  button.ghost{background:#eef2ff;color:#0f172a}
+  .muted{color:var(--muted);font-size:14px}
+  .result h2{margin:6px 0 6px 0}
+  .defs{margin-top:8px}
+  .defs .meaning{padding:10px;border-left:3px solid #dbeafe;margin-bottom:10px;border-radius:6px;background:#fbfdff}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .saved-list{display:flex;flex-direction:column;gap:10px}
+  .saved-item{display:flex;justify-content:space-between;gap:10px;padding:10px;border-radius:8px;background:#fbfbff}
+  .chip{font-size:13px;padding:6px 8px;border-radius:999px;background:#f1f5f9;color:#0f172a}
+  textarea{width:100%;min-height:120px;border-radius:8px;padding:10px;border:1px solid #e6e9ef}
+  .small{padding:8px 10px;font-size:13px;border-radius:8px}
+  .note{font-size:13px;color:var(--muted);margin-top:8px}
+  .review-area{padding:14px;border-radius:8px;background:#f8fafc}
+  a.cam{color:var(--accent);text-decoration:none}
+  @media(max-width:720px){ .row{flex-direction:column;align-items:stretch} button{width:100%} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Vocab Learner — EN ⇄ VI</h1>
+        <p class="lead">Tra nghĩa (dictionaryapi.dev) + dịch nhanh (MyMemory). Lưu vocab = localStorage. Export/Import JSON.</p>
+      </div>
+    </header>
+
+    <!-- Search -->
+    <section class="card">
+      <div class="row">
+        <input id="wordInput" type="text" placeholder="Nhập từ tiếng Anh (vd: obtained) và Enter..." />
+        <div style="display:flex;gap:8px">
+          <button id="lookupBtn">Tra cứu</button>
+          <button id="saveBtn" class="ghost" disabled>Lưu từ</button>
+        </div>
+      </div>
+      <div class="note muted">Gõ Enter hoặc bấm Tra cứu. Dữ liệu lưu trên máy (localStorage). Nếu API không trả, sẽ hiển thị bản dịch MyMemory.</div>
+
+      <div id="result" class="result" style="margin-top:14px"></div>
+    </section>
+
+    <!-- Saved -->
+    <section class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h2 style="margin:0">Từ đã lưu <span id="savedCount" class="chip">0</span></h2>
+        <div style="display:flex;gap:10px">
+          <button id="exportBtn" class="small">⬇️ Xuất JSON</button>
+          <label class="small ghost" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+            ⬆️ Nhập JSON
+            <input id="importFile" type="file" accept="application/json" style="display:none" />
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <input id="filterInput" type="text" placeholder="Lọc... (ví dụ: red)" style="width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef" />
+      </div>
+
+      <div id="savedList" style="margin-top:12px" class="saved-list"></div>
+      <div style="margin-top:12px">
+        <textarea id="importArea" placeholder="Paste JSON để nhập nhanh (optional)"></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button id="importBtn" class="small ghost">Nhập từ (từ textarea)</button>
+          <button id="clearBtn" class="small" style="background:#ef4444">Xóa tất cả</button>
+        </div>
+        <div class="note muted">Lưu: localStorage. Export để backup.</div>
+      </div>
+    </section>
+
+    <!-- Review -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0">Ôn tập (SRS)</h2>
+        <div class="chip" id="dueBadge">0 đến hạn</div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button id="startReview" class="small">Bắt đầu ôn</button>
+        <div class="muted">Khoảng cách: 1,2,4,7,15 ngày. Trả lời đúng tăng cấp, sai về hộp 1.</div>
+      </div>
+
+      <div id="reviewArea" style="margin-top:14px"></div>
+    </section>
+
+    <footer style="margin-top:18px;text-align:center;color:var(--muted);font-size:13px">
+      Made with ♥ • Dữ liệu lưu localStorage • Open-source APIs
+    </footer>
+  </div>
+
+<script>
+(() => {
+  // constants
+  const STORAGE_KEY = 'vocab_saved_v1';
+  const DAY = 24*60*60*1000;
+  const INTERVALS = [1,2,4,7,15]; // days
+
+  // DOM
+  const wordInput = document.getElementById('wordInput');
+  const lookupBtn = document.getElementById('lookupBtn');
+  const saveBtn = document.getElementById('saveBtn');
+  const resultBox = document.getElementById('result');
+  const savedList = document.getElementById('savedList');
+  const savedCount = document.getElementById('savedCount');
+  const filterInput = document.getElementById('filterInput');
+  const exportBtn = document.getElementById('exportBtn');
+  const importFile = document.getElementById('importFile');
+  const importArea = document.getElementById('importArea');
+  const importBtn = document.getElementById('importBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const startReviewBtn = document.getElementById('startReview');
+  const reviewArea = document.getElementById('reviewArea');
+  const dueBadge = document.getElementById('dueBadge');
+
+  let state = {
+    current: null,    // {word, ipa, audio, defs[], vi, notes}
+    saved: [],
+    reviewQueue: [],
+    reviewCurrent: null
+  };
+
+  // helpers
+  const now = () => Date.now();
+  const sanitize = s => (s||'').trim().toLowerCase();
+  const cambridgeURL = w => `https://dictionary.cambridge.org/dictionary/english-vietnamese/${encodeURIComponent(w)}`;
+  const formatDate = ts => new Date(ts).toLocaleDateString();
+
+  // load saved
+  function loadSaved(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      state.saved = raw ? JSON.parse(raw) : [];
+    }catch(e){
+      console.error('loadSaved err', e);
+      state.saved = [];
+    }
+  }
+  function persist(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.saved)); }
+
+  // render saved
+  function renderSaved(){
+    const q = sanitize(filterInput.value);
+    let items = state.saved.slice();
+    if(q) items = items.filter(x => x.word.includes(q) || (x.vi||'').toLowerCase().includes(q));
+    savedList.innerHTML = '';
+    savedCount.textContent = items.length;
+    // due count
+    const dueCount = state.saved.filter(x => (x.due||0) <= now()).length;
+    dueBadge.textContent = `${dueCount} đến hạn`;
+
+    items.forEach((x, idx) => {
+      const el = document.createElement('div');
+      el.className = 'saved-item';
+      el.innerHTML = `
+        <div style="min-width:0">
+          <div style="font-weight:600;color:#0f172a">${x.word} <span style="font-size:12px;margin-left:8px;background:#eef2ff;padding:4px 8px;border-radius:999px">Lv${x.level||1}</span></div>
+          <div class="muted" style="margin-top:6px">${x.vi || ''}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">Ôn: ${(x.due && x.due<=now())? 'đến hạn':'sau '+Math.ceil(((x.due||0)-now())/DAY)+' ngày'} • Thêm: ${formatDate(x.addedAt)}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="small ghost" data-action="lookup">Tra</button>
+          <a class="cam" href="${cambridgeURL(x.word)}" target="_blank">Cam</a>
+          <button class="small" style="background:#ef4444" data-action="del">Xóa</button>
+        </div>
+      `;
+      // events
+      el.querySelector('[data-action="lookup"]').addEventListener('click', ()=> {
+        wordInput.value = x.word;
+        doLookup();
+      });
+      el.querySelector('[data-action="del"]').addEventListener('click', ()=> {
+        if(confirm('Xóa từ "'+x.word+'" khỏi danh sách?')) {
+          state.saved = state.saved.filter(s => s.word !== x.word);
+          persist(); renderSaved();
+        }
+      });
+      savedList.appendChild(el);
+    });
+  }
+
+  // show result
+  function renderResult(item){
+    if(!item) { resultBox.innerHTML = ''; return; }
+    state.current = item;
+    let audioBtn = '';
+    if(item.audio) audioBtn = `<button id="playAudio" class="small ghost">▶️ Phát audio</button>`;
+    const viLine = item.vi ? `<div style="font-weight:600;margin-top:6px">Tiếng Việt: ${item.vi}</div>` : '';
+    const ipa = item.ipa ? `<span class="muted" style="margin-left:8px">/${item.ipa}/</span>` : '';
+    let defsHtml = '';
+    if(item.defs && item.defs.length){
+      defsHtml = '<div class="defs">';
+      item.defs.forEach(m => {
+        defsHtml += `<div class="meaning"><div style="font-weight:600;margin-bottom:6px">${m.partOfSpeech||''}</div>`;
+        m.definitions.forEach(d => {
+          defsHtml += `<div style="margin-bottom:6px">${d.definition}${d.example? `<div class="muted" style="margin-top:6px">Ví dụ: ${d.example}</div>` : ''}</div>`;
+        });
+        defsHtml += `</div>`;
+      });
+      defsHtml += '</div>';
+    }
+    resultBox.innerHTML = `
+      <div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <h2 style="margin:0">${item.word}</h2>${ipa}${audioBtn}
+        </div>
+        ${viLine}
+        ${defsHtml}
+        <div style="margin-top:8px">
+          <textarea id="notes" placeholder="Ghi chú cá nhân (lưu cùng từ)">${item.notes||''}</textarea>
+        </div>
+        <div style="margin-top:8px" class="controls">
+          <button id="saveNow" class="small">Lưu từ</button>
+          <a class="cam" href="${cambridgeURL(item.word)}" target="_blank">Mở Cambridge</a>
+          <button id="clearBtnResult" class="small ghost">Xóa ô</button>
+        </div>
+      </div>
+    `;
+    // attach
+    const playAudio = document.getElementById('playAudio');
+    if(playAudio && item.audio){
+      playAudio.addEventListener('click', ()=> new Audio(item.audio).play().catch(()=>{}));
+    }
+    document.getElementById('saveNow').addEventListener('click', () => {
+      saveCurrent();
+    });
+    document.getElementById('clearBtnResult').addEventListener('click', () => {
+      wordInput.value = '';
+      resultBox.innerHTML = '';
+      state.current = null;
+      saveBtn.disabled = true;
+    });
+    saveBtn.disabled = false;
+  }
+
+  // fetch definitions
+  async function fetchDefs(word){
+    const url = `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`;
+    try{
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('dict api not ok');
+      const data = await res.json();
+      const entry = Array.isArray(data) && data[0];
+      if(!entry) throw new Error('no entry');
+      const ipa = (entry.phonetics && entry.phonetics.find(p=>p.text)?.text) || '';
+      const audio = (entry.phonetics && entry.phonetics.find(p=>p.audio)?.audio) || '';
+      const meanings = (entry.meanings||[]).map(m=>({
+        partOfSpeech: m.partOfSpeech,
+        definitions: (m.definitions||[]).slice(0,5).map(d=>({definition:d.definition, example:d.example||''}))
+      }));
+      return {ipa, audio, meanings};
+    }catch(e){
+      console.warn('fetchDefs failed', e);
+      throw e;
+    }
+  }
+
+  // translation fallback (MyMemory)
+  async function translateVI(text){
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|vi`;
+    try{
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('translate error');
+      const data = await res.json();
+      return (data?.responseData?.translatedText) || '';
+    }catch(e){
+      console.warn('translateVI failed', e);
+      return '';
+    }
+  }
+
+  // main lookup
+  async function doLookup(){
+    const raw = sanitize(wordInput.value);
+    if(!raw){ alert('Nhập từ cần tra nhé'); return; }
+    resultBox.innerHTML = `<div class="muted">Đang tra…</div>`;
+    saveBtn.disabled = true;
+    try{
+      // try dictionary API
+      let defs = null;
+      try{
+        defs = await fetchDefs(raw);
+      }catch(e){
+        defs = null;
+      }
+      // translation (always try)
+      const vi = await translateVI(raw);
+
+      const item = {
+        word: raw,
+        ipa: defs?.ipa || '',
+        audio: defs?.audio || '',
+        defs: defs?.meanings || [],
+        vi: vi || '',
+        notes: ''
+      };
+      renderResult(item);
+    }catch(err){
+      console.error('lookup failed', err);
+      resultBox.innerHTML = `<div style="color:#ef4444">Không tìm thấy (xem console). Thử lại hoặc kiểm tra mạng.</div>`;
+    }
+  }
+
+  // save current item
+  function saveCurrent(){
+    if(!state.current) {
+      const notes = document.getElementById('notes')?.value || '';
+      if(!wordInput.value) return alert('Chưa có từ để lưu');
+      state.current = { word: sanitize(wordInput.value), notes };
+    } else {
+      state.current.notes = document.getElementById('notes')?.value || state.current.notes;
+    }
+    const w = state.current.word;
+    const existing = state.saved.find(x => x.word === w);
+    const base = {
+      word: w,
+      vi: state.current.vi || '',
+      defs: state.current.defs || [],
+      ipa: state.current.ipa || '',
+      audio: state.current.audio || '',
+      notes: state.current.notes || '',
+      level: existing?.level || 1,
+      due: existing?.due || (now() + INTERVALS[0]*DAY),
+      addedAt: existing?.addedAt || now()
+    };
+    if(existing){
+      // update
+      state.saved = state.saved.map(s => s.word === w ? {...s, ...base} : s);
+    } else {
+      state.saved.unshift(base);
+    }
+    persist();
+    renderSaved();
+    alert('Đã lưu: '+w);
+  }
+
+  // export / import
+  exportBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state.saved, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'vocab_backup_'+ new Date().toISOString().slice(0,10) +'.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  importFile.addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const data = JSON.parse(r.result);
+        if(!Array.isArray(data)) throw new Error('Invalid JSON');
+        // merge by word (prefer file data)
+        const map = new Map(state.saved.map(x=>[x.word,x]));
+        data.forEach(x => map.set(x.word, {...map.get(x.word), ...x}));
+        state.saved = Array.from(map.values());
+        persist(); renderSaved();
+        alert('Nhập thành công!');
+      }catch(err){
+        alert('File JSON không hợp lệ');
+      }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  importBtn.addEventListener('click', () => {
+    const v = importArea.value.trim();
+    if(!v) return alert('Dán JSON vào ô bên trên rồi bấm Import.');
+    try{
+      const data = JSON.parse(v);
+      if(!Array.isArray(data)) throw new Error('invalid');
+      const map = new Map(state.saved.map(x=>[x.word,x]));
+      data.forEach(x => map.set(x.word, {...map.get(x.word), ...x}));
+      state.saved = Array.from(map.values());
+      persist(); renderSaved();
+      alert('Nhập thành công!');
+    }catch(e){
+      alert('JSON không hợp lệ');
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if(confirm('Xóa toàn bộ danh sách?')) {
+      state.saved = [];
+      persist(); renderSaved();
+    }
+  });
+
+  // review (SRS)
+  function startReview(){
+    const due = state.saved.filter(x => (x.due||0) <= now());
+    if(due.length === 0) {
+      reviewArea.innerHTML = `<div class="muted">Không có từ đến hạn để ôn.</div>`;
+      return;
+    }
+    // shuffle
+    state.reviewQueue = due.sort(()=>Math.random()-0.5);
+    nextCard();
+  }
+  function nextCard(){
+    const item = state.reviewQueue.shift();
+    state.reviewCurrent = item;
+    if(!item){
+      reviewArea.innerHTML = `<div class="muted">Hoàn thành buổi ôn 🎉</div>`; return;
+    }
+    reviewArea.innerHTML = `
+      <div class="review-area">
+        <div style="font-size:20px;font-weight:700">${item.vi || '(Nghĩa tiếng Việt)'}</div>
+        <div class="muted" style="margin-top:8px">Hãy nhớ từ tiếng Anh tương ứng → sau đó bấm "Hiện đáp án"</div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="revealBtn" class="small ghost">Hiện đáp án</button>
+          <button id="againBtn" class="small ghost" disabled>Again (sai)</button>
+          <button id="goodBtn" class="small" disabled>Good (đúng)</button>
+          <a class="cam" href="${cambridgeURL(item.word)}" target="_blank" style="align-self:center">Cam</a>
+        </div>
+      </div>
+    `;
+    document.getElementById('revealBtn').addEventListener('click', ()=> revealCard(false));
+    document.getElementById('againBtn').addEventListener('click', ()=> grade(false));
+    document.getElementById('goodBtn').addEventListener('click', ()=> grade(true));
+  }
+  function revealCard(showAnswer){
+    const item = state.reviewCurrent;
+    if(!item) return;
+    reviewArea.innerHTML = `
+      <div class="review-area">
+        <div style="font-size:24px;font-weight:800">${item.word}</div>
+        <div class="muted" style="margin-top:6px">${item.ipa||''}</div>
+        <div style="margin-top:10px">${(item.defs && item.defs[0]) ? item.defs[0].definitions[0].definition : ''}</div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="againBtn" class="small ghost">Again (sai)</button>
+          <button id="goodBtn" class="small">Good (đúng)</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('againBtn').addEventListener('click', ()=> grade(false));
+    document.getElementById('goodBtn').addEventListener('click', ()=> grade(true));
+  }
+  function grade(correct){
+    const x = state.reviewCurrent;
+    if(!x) return;
+    if(correct){
+      const newLevel = Math.min((x.level||1)+1, INTERVALS.length);
+      x.level = newLevel;
+      x.due = now() + INTERVALS[newLevel-1]*DAY;
+    } else {
+      x.level = 1;
+      x.due = now() + INTERVALS[0]*DAY;
+    }
+    // update saved
+    state.saved = state.saved.map(s => s.word === x.word ? {...s, ...x} : s);
+    persist(); renderSaved();
+    nextCard();
+  }
+
+  // events
+  lookupBtn.addEventListener('click', doLookup);
+  wordInput.addEventListener('keydown', (e)=> { if(e.key === 'Enter') doLookup(); });
+  saveBtn.addEventListener('click', saveCurrent);
+  filterInput.addEventListener('input', renderSaved);
+  startReviewBtn.addEventListener('click', startReview);
+
+  // init
+  function init(){
+    loadSaved();
+    renderSaved();
+  }
+  init();
+
+  // expose for debugging (optional)
+  window._vocab = {state, persist, doLookup, loadSaved};
+})();
+</script>
+</body>
+</html>
